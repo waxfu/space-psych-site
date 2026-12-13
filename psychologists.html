@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Наши психологи — Space</title>
+  <meta name="description" content="Психологи сервиса Space: детские и семейные специалисты, КПТ-терапевты, гештальт-терапевты. Выберите тему — покажем подходящих.">
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero page-hero--center">
+      <div class="container">
+        <h1>Наши психологи</h1>
+        <p>Все специалисты Space проходят отбор и регулярную супервизию. Выберите тему — карточки перестроятся под ваш запрос.</p>
+      </div>
+    </section>
+
+    <section class="section--tight" style="padding-bottom:clamp(56px,8vw,96px)">
+      <div class="container">
+
+        <div class="chips chips--left" id="filter-chips" role="group" aria-label="Фильтр по темам"></div>
+        <p class="mt-16" id="filter-note" style="font-weight:700;color:var(--ink-50);font-size:14px"></p>
+
+        <div class="psy-grid mt-16" id="psy-list"></div>
+
+        <div class="empty-note mt-24" id="no-match" hidden>
+          По этой теме пока подбираем специалистов. <a class="inline-link" href="contact.html">Напишите нам</a> — поможем в подборе.
+        </div>
+
+        <div class="center mt-32">
+          <div class="cta-banner" style="text-align:left">
+            <div>
+              <h2>Сомневаетесь, кого выбрать?</h2>
+              <p>Пройдите короткий подбор — покажем специалистов именно под ваши темы и ситуации.</p>
+            </div>
+            <a class="btn btn--coral btn--big" href="podbor.html">Подобрать психолога</a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/site.js"></script>
+  <script>
+    (function () {
+      const active = new Set();
+      const chipsBox = document.getElementById('filter-chips');
+      const list = document.getElementById('psy-list');
+      const note = document.getElementById('filter-note');
+      const noMatch = document.getElementById('no-match');
+
+      function apply() {
+        const sel = [...active];
+        const { list: arr, scores } = psychologistsByConcerns(sel);
+        renderPsyList(list, arr, { scores });
+        noMatch.hidden = arr.length > 0;
+        note.textContent = sel.length
+          ? `Показаны специалисты по темам: ${sel.map((id) => concernLabel(id)).join(' · ')}`
+          : 'Показаны все специалисты';
+      }
+
+      CONCERNS.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.setAttribute('aria-pressed', 'false');
+        b.innerHTML = `<span class="chip__check" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5L4 8L8.5 2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${c.label}`;
+        b.addEventListener('click', () => {
+          const on = b.getAttribute('aria-pressed') === 'true';
+          b.setAttribute('aria-pressed', String(!on));
+          if (on) active.delete(c.id); else active.add(c.id);
+          apply();
+        });
+        chipsBox.appendChild(b);
+      });
+
+      apply();
+    })();
+  </script>
+</body>
+</html>

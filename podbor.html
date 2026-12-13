@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Подобрать психолога — Space</title>
+  <meta name="description" content="Ответьте на пару вопросов — покажем психологов Space, которые работают именно с вашими темами. Бесплатно и за 2 минуты.">
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero page-hero--center">
+      <div class="container">
+        <h1>Подобрать психолога</h1>
+        <p>Шаг 1 — выберите, с чем вы хотите работать. Шаг 2 — увидите специалистов, которые работают именно с этими темами. Это бесплатно и займёт пару минут.</p>
+      </div>
+    </section>
+
+    <section class="section--tight" style="padding-bottom:clamp(56px,8vw,96px)">
+      <div class="container">
+
+        <!-- Индикатор шагов -->
+        <div class="steps" id="steps">
+          <div class="step is-active" data-step="1">
+            <span class="step__dot">1</span>
+            <span class="step__label">Ваши темы</span>
+          </div>
+          <div class="steps__line" data-line="1"></div>
+          <div class="step" data-step="2">
+            <span class="step__dot">2</span>
+            <span class="step__label">Ваши специалисты</span>
+          </div>
+          <div class="steps__line" data-line="2"></div>
+          <div class="step" data-step="3">
+            <span class="step__dot">3</span>
+            <span class="step__label">Запись</span>
+          </div>
+        </div>
+
+        <!-- ======== Шаг 1: выбор тем ======== -->
+        <div class="wizard-box" id="step-1">
+          <h2 style="text-align:center">С чем вы хотите работать?</h2>
+          <p style="text-align:center">Можно выбрать одну или несколько тем — как чувствуете.</p>
+          <div class="chips" id="concern-chips" role="group" aria-label="Выбор тем"></div>
+          <div class="wizard-actions">
+            <a class="btn btn--ghost" href="psychologists.html">Пропустить и посмотреть всех</a>
+            <span class="spacer"></span>
+            <button class="btn btn--primary btn--big" id="to-step-2" type="button" disabled>Далее</button>
+          </div>
+        </div>
+
+        <!-- ======== Шаг 2: подходящие психологи ======== -->
+        <div id="step-2" hidden>
+          <div class="selected-summary" id="selected-summary"></div>
+          <div class="psy-grid" id="results"></div>
+          <div class="wizard-actions">
+            <button class="btn btn--secondary" id="back-to-1" type="button">← Изменить темы</button>
+            <span class="spacer"></span>
+            <a class="btn btn--ghost" href="contact.html">Не нашли своё? Напишите нам →</a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/site.js"></script>
+  <script>
+    /* ---------- Логика подбора ---------- */
+    (function () {
+      const selected = new Set();
+      const chipsBox = document.getElementById('concern-chips');
+      const nextBtn = document.getElementById('to-step-2');
+      const step1 = document.getElementById('step-1');
+      const step2 = document.getElementById('step-2');
+      const results = document.getElementById('results');
+      const summary = document.getElementById('selected-summary');
+
+      // Чипы тем
+      CONCERNS.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.setAttribute('aria-pressed', 'false');
+        b.dataset.id = c.id;
+        b.innerHTML = `<span class="chip__check" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5L4 8L8.5 2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${c.label}`;
+        b.addEventListener('click', () => {
+          const on = b.getAttribute('aria-pressed') === 'true';
+          b.setAttribute('aria-pressed', String(!on));
+          if (on) selected.delete(c.id); else selected.add(c.id);
+          nextBtn.disabled = selected.size === 0;
+          nextBtn.textContent = selected.size ? `Далее — выбрано ${selected.size}` : 'Далее';
+        });
+        chipsBox.appendChild(b);
+      });
+
+      function setStep(n) {
+        document.querySelectorAll('#steps .step').forEach((s) => {
+          const num = +s.dataset.step;
+          s.classList.toggle('is-active', num === n);
+          s.classList.toggle('is-done', num < n);
+        });
+        document.querySelectorAll('#steps .steps__line').forEach((l) => {
+          l.classList.toggle('is-done', +l.dataset.line < n);
+        });
+      }
+
+      function showResults() {
+        const sel = [...selected];
+        const { list, scores } = psychologistsByConcerns(sel);
+
+        summary.innerHTML = `<span>Ваши темы:</span> ${sel.map((id) => concernLabel(id)).join(' · ')}<br><span>Подходящие специалисты — ниже. У каждого указана цена консультации.</span>`;
+        renderPsyList(results, list, { scores });
+
+        step1.hidden = true;
+        step2.hidden = false;
+        setStep(2);
+        results.querySelectorAll('[data-book]').forEach((btn) => {
+          btn.addEventListener('click', () => setStep(3)); // шаг «запись» — окно откроет site.js
+        });
+        location.hash = 'step-2';
+        step2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      nextBtn.addEventListener('click', showResults);
+      document.getElementById('back-to-1').addEventListener('click', () => {
+        step2.hidden = true;
+        step1.hidden = false;
+        setStep(1);
+        step1.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // Прямая ссылка вида podbor.html?psy=surkova — сразу показать запись
+      const params = new URLSearchParams(location.search);
+      const psyId = params.get('psy');
+      if (psyId) {
+        const psy = PSYCHOLOGISTS.find((p) => p.id === psyId);
+        if (psy) {
+          selected.clear();
+          psy.concerns.forEach((c) => selected.add(c));
+          showResults();
+          setStep(3);
+          setTimeout(() => openBooking(psy), 400);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
